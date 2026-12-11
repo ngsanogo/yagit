@@ -1,0 +1,137 @@
+version: 2
+
+# One schedule for all three ecosystems: Monday, 05:00 UTC.
+#
+# No `timezone:` key, so the hour is UTC — Dependabot's default. The point of
+# the hour is that it is early and that it is the same for all three, not which
+# offset it is read in: a schedule that follows wherever a reviewer happens to
+# be is a schedule whose runs move for a reason the file cannot explain.
+#
+# They used to arrive on three — npm and Go weekly at an hour nobody chose,
+# the actions monthly. A bump is reviewed against the others that
+# came with it, and an action, a Go module and an npm package proposed on the
+# same morning are one sitting where three schedules were three interruptions.
+# Early Monday, so the pull requests and their CI runs are already there when
+# the week starts. A month was also a long time for a pinned action to trail
+# its own fixes, on top of the cooldown below.
+#
+# And one shape: minor and patch releases grouped into a single pull request
+# per ecosystem, majors one by one. A major is the release that asks to be
+# read; the rest is routine, and routine in fifteen pull requests is noise.
+#
+# Subjects are `chore(deps):`, or `chore(deps-dev):` for a development
+# dependency. `mise run version` treats a chore as no release, which is what a
+# dependency bump is. The label is `dependencies`.
+updates:
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:00"
+    open-pull-requests-limit: 5
+
+    # A compromised release is usually caught and yanked within days. A
+    # cooldown means Dependabot never proposes a version that has not survived
+    # a week of everyone else's scrutiny — which is the window a poisoned
+    # release of a widely installed package gets to spread in before anyone
+    # notices.
+    #
+    # A week of latency on a dependency bump costs nothing. Being the first
+    # repository to install a poisoned package costs everything.
+    cooldown:
+      default-days: 7
+    labels:
+      - dependencies
+    commit-message:
+      prefix: chore
+      prefix-development: chore
+      include: scope
+
+    groups:
+      # The linter and the compiler move as one, major versions included.
+      #
+      # oxlint declares oxlint-tsgolint as a peer dependency with a floor, and
+      # oxlint-tsgolint carries its own TypeScript 7 to read types with — the
+      # same language `tsc --noEmit` checks from the typescript package. One
+      # pull request for the three keeps the linter, the checker inside it and
+      # the compiler beside it on the same TypeScript; one per package is one
+      # chance per package to merge a third of that.
+      tooling:
+        patterns:
+          - oxlint
+          - oxlint-tsgolint
+          - typescript
+        update-types: [major, minor, patch]
+
+      # vitest and its plugins move as one, major versions included.
+      #
+      # @vitest/coverage-v8 requires the exact vitest version it was released
+      # with, so each of the two arrived alone as a pull request that could not
+      # even install: vitest 5 came as #15 and #16, both red on `npm ci`
+      # ERESOLVE, and landed together by hand in #17. The updater puts a
+      # dependency in the FIRST group that matches it, so this group has to
+      # stay above `frontend`, whose `*` would otherwise take the minors.
+      vitest:
+        patterns:
+          - vitest
+          - "@vitest/*"
+        update-types: [major, minor, patch]
+
+      # Everything else, minor and patch only.
+      frontend:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+    ignore:
+      # @types/node must track the node major pinned in mise.toml, or the types
+      # describe APIs the runtime does not have. Bump it when node moves, not
+      # before.
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:00"
+    open-pull-requests-limit: 5
+
+    # See the npm block above.
+    cooldown:
+      default-days: 7
+    labels:
+      - dependencies
+    commit-message:
+      prefix: chore
+      prefix-development: chore
+      include: scope
+
+    groups:
+      go:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:00"
+    open-pull-requests-limit: 5
+
+    # See the npm block above.
+    cooldown:
+      default-days: 7
+    labels:
+      - dependencies
+    commit-message:
+      prefix: chore
+      prefix-development: chore
+      include: scope
+
+    groups:
+      actions:
+        patterns: ["*"]
+        update-types: [minor, patch]

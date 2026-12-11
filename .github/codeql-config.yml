@@ -1,0 +1,9 @@
+name: yagit
+
+# Keep the database on product code. Generated UI bundles, Playwright
+# reports and tool caches are never shipped and only slow the scan.
+paths-ignore:
+  - web/dist/**
+  - web/playwright-report/**
+  - web/test-results/**
+  - "**/.yagit/**"

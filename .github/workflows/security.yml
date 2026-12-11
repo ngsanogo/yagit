@@ -1,0 +1,124 @@
+name: Security
+
+# Code: CodeQL on the Go daemon and the TypeScript UI. History: Gitleaks.
+# Dependencies stay in supply-chain.yml (Dependabot review, govulncheck,
+# Scorecard). yagit ships binaries, not a container image, so there is no
+# Trivy image job here — the release SBOM and `./do audit` cover what we
+# redistribute.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Advisories and query packs move without our code. Daily, early UTC.
+    - cron: "30 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  codeql-go:
+    name: codeql-go
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      actions: read # lets CodeQL read the run it reports for
+      contents: read # check out the code
+      security-events: write # uploads findings to the Security tab
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Same Go as CI: CodeQL's autobuild would otherwise pick whatever the
+      # runner has, and go.mod's directive would disagree.
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+        with:
+          version: 2026.10.2
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          languages: go
+          build-mode: manual
+          queries: security-extended
+          config-file: ./.github/codeql-config.yml
+
+      # Trace the same packages CI builds into the binary. mise has put
+      # the pinned Go on PATH.
+      - run: go build -o /tmp/yagit-codeql ./cmd/yagit
+
+      - name: Analyze
+        uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          category: /language:go
+
+  codeql-web:
+    name: codeql-web
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      actions: read # lets CodeQL read the run it reports for
+      contents: read # check out the code
+      security-events: write # uploads findings to the Security tab
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          languages: javascript-typescript
+          build-mode: none
+          queries: security-extended
+          config-file: ./.github/codeql-config.yml
+
+      - name: Analyze
+        uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          category: /language:javascript-typescript
+
+  # Stable check name for the ruleset: both language jobs must pass.
+  codeql:
+    name: codeql
+    needs: [codeql-go, codeql-web]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: always()
+    steps:
+      - name: Require both CodeQL jobs
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          set -eu
+          echo "codeql-go codeql-web: $RESULTS"
+          for result in $RESULTS; do
+            if [ "$result" != "success" ]; then
+              echo "a job ended $result" >&2
+              exit 1
+            fi
+          done
+
+  gitleaks:
+    name: gitleaks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Full history: a secret removed in a later commit is still a leak.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+        with:
+          version: 2026.10.2
+
+      - name: Scan history for secrets
+        run: sh scripts/lint-security.sh

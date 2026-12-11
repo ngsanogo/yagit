@@ -1,0 +1,580 @@
+/*
+ * yagit's design tokens — the single source of every visual value.
+ *
+ * Project rule: no component hardcodes a color, a spacing, a radius, a
+ * shadow or a duration. Everything comes from here, and Tailwind generates
+ * the matching utilities. A missing value gets added here, not slipped into
+ * a component.
+ *
+ * Colors are OKLCH rather than hex for a precise reason: in that space, two
+ * colors with the same L are perceived as equally light. That keeps the gray
+ * ramp even to the eye, and above all it lets the ten graph lane colors be
+ * equally salient — no lane should look more important than another because
+ * its hue happens to be brighter.
+ *
+ * Dark is the default theme. Light redefines the same variables further down;
+ * the utilities follow without any component having to know.
+ */
+
+/*
+ * `static`, not `@theme` alone: without that keyword Tailwind only emits the
+ * variables it has seen a matching utility class for. yagit applies several
+ * tokens another way — a lane's color and an avatar's tint are chosen by data,
+ * so they go in as `var(--color-lane-N)` in an inline style or an SVG
+ * attribute, and no class name mentions them anywhere in the source. Those
+ * tokens would then be missing and their colors merely transparent: a silent
+ * visual failure with no error message anywhere.
+ *
+ * Two families are not in this block at all — durations and shadows — and the
+ * one immediately after it says why. `static` rescues a token Tailwind never
+ * saw used; nothing inside @theme rescues a token Tailwind reads once at build
+ * time and then stops referring to.
+ */
+@theme static {
+  /* ---------------------------------------------------------------------
+   * Typography
+   *
+   * Inter for the interface: drawn for small sizes and dense screens, with
+   * tabular figures that line up dates and counters. JetBrains Mono for
+   * anything a machine wrote — SHAs, paths, git commands — where telling 0
+   * from O and 1 from l matters.
+   * ------------------------------------------------------------------- */
+  --font-sans: 'Inter Variable', ui-sans-serif, -apple-system, 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Size scale. Seven steps, not one more: a finer scale does not help you
+   * decide, it only gives you room to hesitate. */
+  --text-2xs: 0.6875rem; /* 11px — timestamps, metadata */
+  --text-2xs--line-height: 1rem;
+  --text-xs: 0.78125rem; /* 12.5px — secondary labels */
+  --text-xs--line-height: 1.125rem;
+  --text-sm: 0.875rem; /* 14px — body text, commit rows */
+  --text-sm--line-height: 1.3125rem;
+  --text-base: 1rem; /* 16px — emphasized text */
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.25rem; /* 20px — panel titles */
+  --text-lg--line-height: 1.75rem;
+  --text-xl: 1.625rem; /* 26px — screen titles */
+  --text-xl--line-height: 2.125rem;
+  --text-2xl: 2.125rem; /* 34px — empty states, welcome screen */
+  --text-2xl--line-height: 2.625rem;
+
+  /* ---------------------------------------------------------------------
+   * Spacing
+   *
+   * A single 4px base step; everything else is a multiple of it. p-1 is 4px,
+   * p-2 8px, p-6 24px. No in-between value exists, which is what makes two
+   * components written months apart line up anyway.
+   * ------------------------------------------------------------------- */
+  --spacing: 0.25rem;
+
+  /* ---------------------------------------------------------------------
+   * Surfaces and text — dark theme
+   *
+   * The ramp climbs steadily in lightness: the page background is the
+   * darkest, and every surface resting on it is one step lighter. A barely
+   * saturated 200° hue runs through the whole ramp: the grays are never
+   * neutral, they lean slightly cold, which gives the green accent
+   * something to stand out against.
+   * ------------------------------------------------------------------- */
+  --color-canvas: oklch(16% 0.012 200); /* application background */
+  --color-sunken: oklch(13% 0.012 200); /* sunken: fields, input areas */
+  --color-surface: oklch(21.5% 0.013 200); /* panels */
+  --color-raised: oklch(26% 0.014 200); /* dialogs, menus */
+  --color-hover: oklch(29% 0.015 200); /* row hover */
+  --color-selected: oklch(32% 0.028 190); /* selected row */
+
+  --color-line: oklch(31% 0.014 200); /* quiet separators */
+  --color-line-strong: oklch(46% 0.016 200); /* assertive borders */
+
+  --color-ink: oklch(94% 0.008 200); /* primary text */
+  --color-ink-muted: oklch(80% 0.014 200); /* secondary text */
+  --color-ink-subtle: oklch(70% 0.016 200); /* tertiary text, disabled */
+
+  /* ---------------------------------------------------------------------
+   * Accent
+   *
+   * A mint green: the yagit tree, and a hue git uses for no status at all,
+   * so it cannot be mistaken for "added".
+   * ------------------------------------------------------------------- */
+  --color-accent: oklch(76% 0.135 168);
+  --color-accent-hover: oklch(82% 0.14 168);
+  --color-accent-active: oklch(70% 0.13 168);
+  --color-accent-ink: oklch(20% 0.04 168); /* text sitting on the accent */
+  --color-accent-soft: oklch(30% 0.05 168); /* quiet accent-tinted background */
+
+  /* ---------------------------------------------------------------------
+   * Statuses
+   *
+   * Every status has a solid color, for text and icons, and a soft variant,
+   * for backgrounds. Status text on a status background of the same
+   * intensity would be unreadable.
+   *
+   * Danger carries two more, in the accent's order — base, hover, active,
+   * soft — because it is the one status that is also a button, and a button
+   * owes a pressed state a name. Nothing else here is ever the fill under a
+   * pointer.
+   * ------------------------------------------------------------------- */
+  --color-success: oklch(76% 0.15 150);
+  --color-success-soft: oklch(28% 0.06 150);
+  --color-warning: oklch(82% 0.14 85);
+  --color-warning-soft: oklch(30% 0.06 85);
+  --color-danger: oklch(70% 0.17 25);
+
+  /* The lift is six lightness points, the accent's own step, and it costs
+   * chroma rather than keeping it: at 25° sRGB has 0.143 left by L 76%, so a
+   * hover that asked for the base's 0.17 would be handed back 0.143 at a
+   * lightness nobody chose. It asks for what it can be given — the same
+   * discipline the light lane palette is derived under, further down. */
+  --color-danger-hover: oklch(76% 0.14 25);
+  --color-danger-active: oklch(64% 0.165 25);
+
+  --color-danger-soft: oklch(28% 0.08 25);
+  --color-info: oklch(74% 0.12 245);
+  --color-info-soft: oklch(29% 0.06 245);
+
+  /* ---------------------------------------------------------------------
+   * File statuses, under the names git gives them
+   * ------------------------------------------------------------------- */
+  --color-added: oklch(76% 0.15 150);
+  --color-modified: oklch(82% 0.14 85);
+  --color-deleted: oklch(70% 0.17 25);
+  --color-renamed: oklch(74% 0.12 245);
+  --color-untracked: oklch(70% 0.1 285);
+  --color-conflicted: oklch(72% 0.18 350);
+
+  /* ---------------------------------------------------------------------
+   * Code in a diff, by what it is
+   *
+   * Six roles, one lightness each theme. The floor is the darkest ground a
+   * line of code can sit on here — a changed word inside an added line, the
+   * green at thirty percent over its twelve — and each colour clears 4.5:1
+   * on it, so a keyword stays readable inside the mark that says it changed.
+   * That floor is why they are pale: the hue is what tells the roles apart,
+   * and the lightness is what lets them sit on every tint.
+   *
+   * The floor leaves a comment only a little quieter than ink, so comments are
+ * set in italic as well (DiffLineView).
+ *
+ * A chosen line is drawn in ink instead, and these do not apply: under the
+   * selection's tint no colour of this lightness clears the floor, and the
+   * line reading as one block of ink is what says it is chosen.
+   * ------------------------------------------------------------------- */
+  --color-syntax-keyword: oklch(87.5% 0.13 300);
+  --color-syntax-string: oklch(85.5% 0.12 75);
+  --color-syntax-comment: oklch(85% 0.02 200);
+  --color-syntax-constant: oklch(84% 0.11 205);
+  --color-syntax-name: oklch(86% 0.12 250);
+  --color-syntax-type: oklch(84% 0.11 168);
+
+  /* ---------------------------------------------------------------------
+   * The two sides of a conflict
+   *
+   * Two hues far enough apart to be told apart at a glance down a file, and
+   * neither of them the conflicted pink above: that one marks the FILE, and
+   * these mark the halves inside it. Their soft counterparts are what the
+   * region bands are painted with, so the code on top keeps reading as code
+   * rather than as coloured text.
+   *
+   * Deliberately not green and red. Nothing here is right or wrong — "ours"
+   * is only the branch you happen to be standing on, and during a rebase it
+   * is not even that — and a palette that says otherwise is an interface
+   * with an opinion about somebody else's merge.
+   * ------------------------------------------------------------------- */
+  --color-ours: oklch(74% 0.12 245);
+  --color-ours-soft: oklch(30% 0.055 245);
+  --color-theirs: oklch(76% 0.13 300);
+  --color-theirs-soft: oklch(31% 0.06 300);
+
+  /* ---------------------------------------------------------------------
+   * Git references
+   *
+   * Four colors for four kinds. HEAD takes the accent because it is the one
+   * marker whose position moves under the user's feet.
+   * ------------------------------------------------------------------- */
+  --color-ref-head: oklch(76% 0.135 168);
+  --color-ref-branch: oklch(74% 0.12 245);
+  --color-ref-remote: oklch(72% 0.11 285);
+  --color-ref-tag: oklch(82% 0.13 85);
+
+  /* ---------------------------------------------------------------------
+   * Graph lanes
+   *
+   * Ten colors, all at L = 74% and C = 0.13. At equal lightness and chroma
+   * in OKLCH, no branch looks more important than another through a mere
+   * accident of hue. A few hues fall outside the sRGB gamut at this chroma
+   * and the browser clips them back in; the resulting drift stays far
+   * smaller than that of a palette picked by hand.
+   *
+   * Their ORDER is chosen, not sorted: any two lanes next to each other on
+   * screen are at least 75° of hue apart. A palette laid out by increasing
+   * hue would put near-identical colors side by side, which is exactly when
+   * a graph stops being readable.
+   *
+   * The list wraps: past ten lanes the palette cycles, so lane 10 ends up
+   * beside lane 1 and that pair counts too. It is the wrap that fixes the
+   * order of the last two — 25° next to 168° clears the bar, 140° would not.
+   * ------------------------------------------------------------------- */
+  --color-lane-1: oklch(74% 0.13 168);
+  --color-lane-2: oklch(74% 0.13 264);
+  --color-lane-3: oklch(74% 0.13 55);
+  --color-lane-4: oklch(74% 0.13 340);
+  --color-lane-5: oklch(74% 0.13 205);
+  --color-lane-6: oklch(74% 0.13 110);
+  --color-lane-7: oklch(74% 0.13 300);
+  --color-lane-8: oklch(74% 0.13 140);
+  --color-lane-9: oklch(74% 0.13 235);
+  --color-lane-10: oklch(74% 0.13 25);
+
+  /* ---------------------------------------------------------------------
+   * Radii
+   * ------------------------------------------------------------------- */
+  --radius-sm: 0.25rem; /* badges, pills */
+  --radius-md: 0.375rem; /* buttons, fields */
+  --radius-lg: 0.625rem; /* panels */
+  --radius-xl: 0.875rem; /* dialogs */
+
+  /* ---------------------------------------------------------------------
+   * Scrim
+   *
+   * What a dialog puts between itself and the application. Two values, not
+   * one: the veil alone would leave sharp text legible right behind the
+   * dialog and fight it for attention, and the blur alone would leave the
+   * page just as bright.
+   * ------------------------------------------------------------------- */
+  --color-scrim: oklch(0% 0 0 / 0.55);
+  --blur-scrim: 2px;
+
+  /* ---------------------------------------------------------------------
+   * Easing curves
+   * ------------------------------------------------------------------- */
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-in-out-quart: cubic-bezier(0.76, 0, 0.24, 1);
+  --ease-overshoot: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/*
+ * The values Tailwind cannot hold on our behalf. The utilities at the bottom
+ * of this file are what put them on an element.
+ *
+ * Durations are here because Tailwind has no namespace for them, and that is
+ * the mild case. Shadows are here for a sharper one, and it took a whole
+ * release to notice: `--shadow-*` IS a Tailwind namespace, but the utility it
+ * generates does not refer to the variable — it inlines the value, to leave
+ * room for `shadow-<color>` to substitute a color of its own. So the shipped
+ * rule reads `.shadow-dialog { --tw-shadow: 0 24px 64px oklch(0% 0 0 / 0.55) }`
+ * with the dark literal baked in, and the light theme's override further down
+ * set a custom property that nothing on the page ever read. Every menu, toast,
+ * tooltip and dialog in the light theme wore a 45%-black drop shadow drawn for
+ * a near-black page: on white, a grey smear.
+ *
+ * Declared here and dereferenced by an @utility, the browser resolves them per
+ * theme at paint time — which is what the file's opening claim ("the utilities
+ * follow without any component having to know") already promised, and is how
+ * every color token has always worked.
+ *
+ * The price is the one the Tailwind choice names, and it already applies to the durations:
+ * delete one of these and the utility paints nothing instead of failing the
+ * build. That is the trade for a token a theme can override at all.
+ *
+ * On a dark background a drop shadow on its own goes unnoticed: every level
+ * pairs one with a light inner edge, and that edge is what actually lifts the
+ * surface off its background. The light theme does the opposite, for reasons
+ * argued beside its own three values.
+ */
+:root {
+  --duration-instant: 90ms; /* hovers, presses */
+  --duration-fast: 150ms; /* things appearing in place */
+  --duration-slow: 260ms; /* dialogs, panels */
+
+  --shadow-raised: 0 1px 2px oklch(0% 0 0 / 0.4), inset 0 1px 0 oklch(100% 0 0 / 0.04);
+  --shadow-panel: 0 1px 3px oklch(0% 0 0 / 0.35), inset 0 1px 0 oklch(100% 0 0 / 0.035);
+  --shadow-popover: 0 8px 24px oklch(0% 0 0 / 0.45), 0 0 0 1px oklch(100% 0 0 / 0.06);
+  --shadow-dialog: 0 24px 64px oklch(0% 0 0 / 0.55), 0 0 0 1px oklch(100% 0 0 / 0.08);
+}
+
+/*
+ * Light theme.
+ *
+ * The same semantic names, different values. No component knows which theme
+ * is current — that is the whole point of naming tokens after their role
+ * rather than after their color.
+ *
+ * The proportional pass this theme spent a release without has now been done,
+ * over the surfaces and the inks, and measured rather than judged by eye. It
+ * is a mirror and not an inversion, and the difference is the whole of the
+ * work: a dark surface lifts by getting lighter and has room to keep going, a
+ * light one lifts by getting whiter and runs out at white. So elevation is
+ * compressed here and the interaction states are placed the other way up —
+ * the same OKLCH distance from --color-surface as the dark ones, measured
+ * downward. Surface is the ground nearly every hoverable row actually sits
+ * on, which is why the mirror is taken from there rather than from the page.
+ *
+ * Contrast was never part of what got deferred, though it used to be. The
+ * reasoning was that tuning contrast against screens that do not exist is work
+ * you do twice; the flaw in it is that contrast is not taste, it is a ratio
+ * with a threshold, and it can be measured on the components alone. When it
+ * finally was, this theme failed in ten places — and the dark one, the
+ * finished one, failed too. Both are now checked by an assertion rather than
+ * by eye.
+ *
+ * One pairing is measured and still fails, and it is written down here rather
+ * than left for somebody to rediscover: the status palette on a highlighted
+ * row. A hovered or a selected row draws a file mark, a ref badge and an
+ * author chip in these colors, and over --color-selected the best of them
+ * reaches 3.76:1. It was under the floor there before the interaction states
+ * moved as well. Dark clears the same pairing only because its statuses sit at
+ * L 70-82% over grounds at 29-32%, where this theme's sit at L 48-54% over
+ * 88-91% — the narrower half of the same bargain. No choice of highlight fixes
+ * it either: at the old values the palette still missed the floor there, and a
+ * highlight pale enough to save it is a highlight nobody can see on a panel.
+ * Closing it means re-deriving every solid status against a highlighted row
+ * rather than against the page — every badge and every label in the theme, and
+ * a change to be looked at rather than only computed. tokens.test.ts holds the
+ * four base surfaces under them in the meantime, so the ground cannot slide
+ * any further while that waits.
+ */
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --color-canvas: oklch(97.5% 0.004 200);
+  --color-sunken: oklch(94.5% 0.006 200);
+
+  /* White is the top of this ramp and the one step on it that cannot carry the
+   * 200° tint the whole ramp is supposed to have — every chroma at L 100%
+   * clips back to the same white — which is the argument for spending it on
+   * the topmost surface rather than on the panels underneath. Surface used to
+   * be white as well, so a dialog sat zero steps above the panel it covered
+   * while the design system page printed "each surface sits one step above the
+   * one it rests on" directly over the two identical swatches. */
+  --color-surface: oklch(98.5% 0.003 200);
+  --color-raised: oklch(100% 0 0);
+
+  /* Mirrored from --color-surface rather than inverted from the dark values.
+   * Dark puts hover 7.5 lightness points above surface and selected 10.5;
+   * these sit the same distance below, which lands hover ΔE 0.076 from a panel
+   * against dark's 0.077, and selected 0.108 against 0.106. The old pair was
+   * less than half that, and hover was worse than merely faint: at 95% it sat
+   * BETWEEN sunken (94.5%) and canvas (97.5%), so a row highlight inside any
+   * sunken container moved the ground by ΔE 0.005 — a quarter of a
+   * just-noticeable difference, and correctly reported as no highlight at all.
+   * Below sunken it is a step against every base surface, and its 3.5 points
+   * over sunken are what dark's hover has over raised: the tightest pairing in
+   * each theme, and the same size in both. */
+  --color-hover: oklch(91% 0.008 200);
+  --color-selected: oklch(88% 0.022 200);
+
+  --color-line: oklch(89% 0.008 200);
+  --color-line-strong: oklch(76% 0.012 200);
+
+  --color-ink: oklch(24% 0.02 200);
+  --color-ink-muted: oklch(38% 0.02 200);
+
+  /* 47% rather than 50% because --color-selected moved down. A refused menu
+   * item draws its reason in this ink on that highlight, and Menu's comment
+   * promises that pairing clears AA in both themes: over the new selected, 50%
+   * gives 4.15 and 47% gives 4.76 — which is the margin dark has for the same
+   * two tokens (4.77). Every other ground this ink meets only gains from it. */
+  --color-ink-subtle: oklch(47% 0.018 200);
+
+  --color-accent: oklch(50% 0.13 168);
+  --color-accent-hover: oklch(45% 0.13 168);
+  --color-accent-active: oklch(40% 0.12 168);
+  --color-accent-ink: oklch(99% 0.01 168);
+  --color-accent-soft: oklch(94% 0.04 168);
+
+  --color-success: oklch(50% 0.14 150);
+  --color-success-soft: oklch(94% 0.05 150);
+  --color-warning: oklch(52% 0.13 70);
+  --color-warning-soft: oklch(95% 0.05 85);
+  --color-danger: oklch(52% 0.19 25);
+
+  /* Down where dark goes up, which is the whole of the difference: on a light
+   * page a control confirms a press by deepening towards the ink, which is
+   * what the accent ladder above this one already does. Five lightness points
+   * to the hover and ten to the press, its spacing too. */
+  --color-danger-hover: oklch(47% 0.185 25);
+  --color-danger-active: oklch(42% 0.165 25);
+
+  --color-danger-soft: oklch(95% 0.04 25);
+  --color-info: oklch(52% 0.14 245);
+  --color-info-soft: oklch(95% 0.04 245);
+
+  --color-added: oklch(50% 0.14 150);
+
+  /* 52% and not 56%, which makes this --color-warning exactly — and being
+   * exactly it is the point. Four of these six are a status under a second
+   * name: added is success, deleted is danger, renamed is info, modified is
+   * warning, and the dark theme declares each pair identically. Only this one
+   * drifted, four lightness points, and the drift was the difference between
+   * reading and not: 4.46:1 on the page and 4.07:1 on a sunken panel, under
+   * the floor for an 11px letter, on the mark the changes panel draws most. */
+  --color-modified: oklch(52% 0.13 70);
+  --color-deleted: oklch(52% 0.19 25);
+  --color-renamed: oklch(52% 0.14 245);
+  --color-untracked: oklch(52% 0.12 285);
+  --color-conflicted: oklch(54% 0.19 350);
+
+  /* The same six, dark enough to clear 4.5:1 on the deepest red a changed
+   * word is marked with. */
+  --color-syntax-keyword: oklch(39.5% 0.13 300);
+  --color-syntax-string: oklch(38.5% 0.12 75);
+  --color-syntax-comment: oklch(38% 0.02 200);
+  --color-syntax-constant: oklch(35.5% 0.11 205);
+  --color-syntax-name: oklch(38% 0.12 250);
+  --color-syntax-type: oklch(35.5% 0.11 168);
+
+  --color-ours: oklch(50% 0.14 245);
+  --color-ours-soft: oklch(95% 0.035 245);
+  --color-theirs: oklch(50% 0.15 300);
+  --color-theirs-soft: oklch(95% 0.04 300);
+
+  --color-ref-head: oklch(40% 0.13 168);
+  --color-ref-branch: oklch(50% 0.14 245);
+  --color-ref-remote: oklch(50% 0.13 285);
+  --color-ref-tag: oklch(51% 0.13 70);
+
+  /* The same invariant as the dark palette — equal L, equal C, so no branch
+   * looks more important than another — but met rather than declared. At
+   * L = 46% the sRGB gamut runs out at C = 0.0786 near 205°, so asking every
+   * hue for 0.15 got 264° painted at the full 0.15 and 205° clipped back to
+   * 0.087 at L 49%: a 1.7x chroma spread across a palette whose entire purpose
+   * is not to have one. Dark gets away with the same declaration because at
+   * L = 74% its tightest hue caps at 0.126 and the drift is 0.003. Light does
+   * not, so light asks for what it can be given.
+   *
+   * The cost is 60% of dark's chroma, because a mid-lightness cyan is the
+   * narrowest part of sRGB and ten equal hues have to meet the narrowest one.
+   * The order buys it back: screen-neighbours stay at least 75° apart, which
+   * is ΔE 0.096 even at this chroma — several times a just-noticeable
+   * difference, and the only separation a reader of the graph ever needs.
+   *
+   * L stays at 46% and does not climb to buy chroma, because these ten are not
+   * only strokes. Avatar tints its initials with them over a 14% wash of the
+   * same color, and initials are text: at L 58% they fall to 3.4:1 on a
+   * panel, under the AA floor. At 46% they read 5.3. */
+  --color-lane-1: oklch(46% 0.078 168);
+  --color-lane-2: oklch(46% 0.078 264);
+  --color-lane-3: oklch(46% 0.078 55);
+  --color-lane-4: oklch(46% 0.078 340);
+  --color-lane-5: oklch(46% 0.078 205);
+  --color-lane-6: oklch(46% 0.078 110);
+  --color-lane-7: oklch(46% 0.078 300);
+  --color-lane-8: oklch(46% 0.078 140);
+  --color-lane-9: oklch(46% 0.078 235);
+  --color-lane-10: oklch(46% 0.078 25);
+
+  /* The one place this theme is not a mirror, and the first time any of it has
+   * been drawn: until the utilities at the foot of this file learned to
+   * dereference these, the light theme painted the dark literals.
+   *
+   * No inner edge. Dark pairs every level with a light hairline because a drop
+   * shadow on a near-black page is invisible; on white the drop shadow is the
+   * entire effect, and the 80%-white hairline this theme used to declare would
+   * have drawn nothing at all on a white panel and a hard white rule across the
+   * top of every accent and danger button.
+   *
+   * The 1px rings are black for the same reason, and they are set at roughly
+   * the weight of --color-line rather than at a value chosen to be tasteful on
+   * white — 6% black is rgb(240,240,240), lighter than any border in this
+   * theme. That matters for one component: Menu, Toast and Dialog each carry a
+   * real border and would not miss the ring, and Tooltip carries none, so the
+   * ring is the only edge it has.
+   *
+   * So each level is a step of black where dark's is a step of light, and the
+   * drops are a ladder rather than three separate opinions: 10% under a
+   * button, 14% under a popover, 18% under a dialog. Regular on purpose —
+   * these three do more work here than their counterparts do in dark, because
+   * there are 1.5 lightness points between --color-surface and white to say
+   * "above" with, against dark's 4, and a ladder is what is left to say it
+   * with. */
+  --shadow-raised: 0 1px 2px oklch(0% 0 0 / 0.1);
+  --shadow-panel: 0 1px 3px oklch(0% 0 0 / 0.06);
+  --shadow-popover: 0 8px 24px oklch(0% 0 0 / 0.14), 0 0 0 1px oklch(0% 0 0 / 0.12);
+  --shadow-dialog: 0 24px 64px oklch(0% 0 0 / 0.18), 0 0 0 1px oklch(0% 0 0 / 0.12);
+
+  /* Lighter on a light theme: the same opacity over a white page reads as a
+     gray sheet rather than as depth. */
+  --color-scrim: oklch(0% 0 0 / 0.35);
+}
+
+/*
+ * Cross-cutting utilities.
+ *
+ * They exist so that the interface's most repeated decisions — how long a
+ * transition lasts, what keyboard focus looks like — are made once here
+ * instead of being reinvented in every component.
+ */
+
+@utility transition-instant {
+  transition-duration: var(--duration-instant);
+  transition-timing-function: var(--ease-out-quart);
+}
+
+@utility transition-fast {
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease-out-quart);
+}
+
+@utility transition-slow {
+  transition-duration: var(--duration-slow);
+  transition-timing-function: var(--ease-out-quart);
+}
+
+/*
+ * The three elevation levels. Written out rather than left to Tailwind's own
+ * shadow-* utilities for the reason argued beside the tokens: Tailwind inlines
+ * a --shadow-* value into the rule it generates, so the theme override never
+ * reached the screen. A var() in the declaration is resolved by the browser,
+ * per theme, at paint time — and no component has to know which theme is up.
+ */
+
+@utility shadow-raised {
+  box-shadow: var(--shadow-raised);
+}
+
+@utility shadow-popover {
+  box-shadow: var(--shadow-popover);
+}
+
+/*
+ * The panel's own level, under raised: every workbench panel rests on the
+ * canvas, and on a dark page a border alone leaves it reading as a rectangle
+ * drawn on the same grey. This is what makes it read as a surface.
+ */
+@utility shadow-panel {
+  box-shadow: var(--shadow-panel);
+}
+
+/*
+ * The mark on the row that is selected, drawn as an inset shadow rather than
+ * a border. A border-left would be two pixels of layout the unselected rows
+ * beside it do not have, so the whole column of subjects would step sideways
+ * as the selection moved; an inset shadow occupies no space, and it survives
+ * the selection ground painted under it. Accent, because the selection is the
+ * one state that moves under the reader's hand — the same argument HEAD
+ * makes for the same colour.
+ */
+@utility selected-edge {
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+
+@utility shadow-dialog {
+  box-shadow: var(--shadow-dialog);
+}
+
+/*
+ * One focus ring for the whole application. Its offset keeps it visible on
+ * every surface, and it only shows up under keyboard navigation — a mouse
+ * click must not trigger it.
+ */
+@utility focus-ring {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Fixed-width figures: dates and counters down a list have to line up
+ * vertically, otherwise the column jitters as it scrolls. */
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}

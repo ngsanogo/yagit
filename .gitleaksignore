@@ -1,0 +1,3 @@
+# Fingerprints of values gitleaks finds that are made-up fixtures, not secrets.
+# Add a line only after reading the finding and confirming it is synthetic.
+# Format: the fingerprint gitleaks prints for that finding.

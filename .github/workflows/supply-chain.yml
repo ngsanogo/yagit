@@ -1,0 +1,121 @@
+name: Supply chain
+
+# Actions are pinned by digest — see the note at the top of ci.yml.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # Re-run the audits without pushing an empty commit — the same reason
+  # ci.yml has one. It matters more here: these jobs answer differently over
+  # time, so 'is that finding still true?' is a question worth being able to
+  # ask on demand rather than waiting until Tuesday.
+  workflow_dispatch:
+
+  schedule:
+    # Everything in this file answers differently over time without the code
+    # changing — an advisory published today against a dependency that has not
+    # moved, a branch protection someone loosened, a check Scorecard added.
+    # Weekly, so the answer means this week rather than whenever the last
+    # commit happened to land.
+    - cron: "41 5 * * 2"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+  # Cancel a superseded run on a branch, never on main.
+  #
+  # On a branch the previous run is answering a question about code that no
+  # longer exists, so cancelling it saves minutes and loses nothing. On main
+  # every run is the only answer that commit will ever get: cancel it and the
+  # commit keeps whatever status it had, or none. A manual re-run would
+  # otherwise cancel the push run for the same commit, and main would go red
+  # on a race with itself.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  # A dependency arrives in a pull request, which is the last moment stopping it
+  # is cheap. Dependabot's alerts are the other half of this and they answer
+  # afterwards, on what is already merged.
+  dependency-review:
+    name: Dependency review
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: github.event_name == 'pull_request'
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          # A known-vulnerable dependency fails the pull request outright.
+          fail-on-severity: low
+
+          # Align with OPEN_SOURCE_POLICY.md: keep the MIT tree free of strong
+          # copyleft and of non-OSI “source available” licenses. deny-licenses
+          # is a blocklist of SPDX identifiers, not a full policy — unclear
+          # licenses stay a human review (policy rule 5).
+          deny-licenses: >-
+            AGPL-1.0-or-later, AGPL-3.0-or-later, GPL-2.0-or-later, GPL-3.0-or-later,
+            BUSL-1.1, SSPL-1.0, Elastic-2.0
+
+  # The vulnerability databases, asked directly rather than through GitHub.
+  #
+  # Dependabot watches web/pnpm-lock.yaml and, since fsnotify arrived, the
+  # one entry in go.mod. What it does not watch on either side is the Go
+  # standard library — which every line of the daemon runs on, and which gets
+  # advisories like anything else. govulncheck is what covers it, and
+  # `mise run audit` is the same command a contributor runs.
+  #
+  # It lives here rather than in ci.yml on purpose: its answer changes without
+  # the code changing, and a gate that can go red overnight is not a gate.
+  audit:
+    name: Audit dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+        with:
+          version: 2026.10.2
+
+      - run: mise run audit
+
+  # Scorecard grades this repository against OpenSSF's checklist — pinned
+  # dependencies, branch protection, signed releases — and publishes the grade
+  # to the OpenSSF API. It is the meta-check: it is what notices when one of
+  # the others is quietly turned off.
+  scorecard:
+    name: OpenSSF Scorecard
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    permissions:
+      contents: read # check out the code
+      id-token: write # sign the results published to the OpenSSF API
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5 # v2.6.0
+        with:
+          # The action refuses to start without a path to write. Nothing
+          # uploads the file: the grade that leaves this job is the one
+          # publish_results sends to the OpenSSF API.
+          results_file: scorecard.sarif
+          results_format: sarif
+          # Publishing lets anyone check this repository's posture without
+          # cloning it. Only ever runs on main: a fork's score is not this
+          # project's.
+          publish_results: ${{ github.event_name != 'pull_request' }}
