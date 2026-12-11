@@ -437,14 +437,16 @@ function Body({
           // named landmark, and nesting a second one inside it puts a scroll
           // box into the list a screen reader offers as the parts of the
           // screen.
-          <pre
+          <div
             tabIndex={0}
             role="group"
             aria-label="Commit message body"
-            className="max-h-64 overflow-auto font-sans text-xs whitespace-pre-wrap text-ink-muted outline-none focus-visible:focus-ring"
+            className="max-h-64 overflow-auto outline-none focus-visible:focus-ring"
           >
-            {detail.body}
-          </pre>
+            <pre className="font-sans text-xs whitespace-pre-wrap text-ink-muted">
+              {detail.body}
+            </pre>
+          </div>
         )}
 
         <div className="flex flex-wrap items-center gap-2 text-xs text-ink-subtle">

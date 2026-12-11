@@ -450,6 +450,7 @@ export function Menu({ label, items, className }: MenuProps) {
         // both to be written here, and written worse.
         popover="auto"
         role="menu"
+        tabIndex={-1}
         aria-label={label}
         onKeyDown={handleMenuKeyDown}
         className={cx(

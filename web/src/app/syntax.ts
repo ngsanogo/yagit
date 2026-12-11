@@ -396,7 +396,12 @@ export function roleOf(classes: string): SyntaxRole | 'plain' | undefined {
     return undefined;
   }
   const kind = scope.slice('hljs-'.length);
-  const modifier = modifiers[0]?.replace(/_+$/, '');
+  let modifier = modifiers[0];
+  if (modifier !== undefined) {
+    while (modifier.endsWith('_')) {
+      modifier = modifier.slice(0, -1);
+    }
+  }
 
   switch (kind) {
     case 'keyword':

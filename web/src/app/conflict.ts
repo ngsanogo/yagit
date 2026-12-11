@@ -141,21 +141,23 @@ export function findConflicts(text: string): ConflictRegion[] {
   const lines = text.split('\n');
   const regions: ConflictRegion[] = [];
 
-  for (let index = 0; index < lines.length; index += 1) {
+  for (let index = 0; index < lines.length;) {
     const opening = OURS.exec(lines[index] ?? '');
     if (opening === null) {
+      index += 1;
       continue;
     }
 
     const region = readRegion(lines, index, opening[1] ?? '');
     if (region === undefined) {
+      index += 1;
       continue;
     }
 
     regions.push(region);
     // Past the whole region, not past its first line: a `<<<<<<<` inside the
     // text of another conflict is content, not a second region.
-    index = region.end;
+    index = region.end + 1;
   }
 
   return regions;

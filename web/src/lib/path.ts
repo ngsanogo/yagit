@@ -20,9 +20,21 @@
  * that quietly trimmed it would put a name on screen that opens nothing.
  */
 
+function withoutTrailingSeparators(path: string): string {
+  let end = path.length;
+  while (end > 0) {
+    const last = path[end - 1];
+    if (last !== '/' && last !== '\\') {
+      break;
+    }
+    end -= 1;
+  }
+  return path.slice(0, end);
+}
+
 /** The last segment of a path — what a directory or a file is called. */
 export function leafOf(path: string): string {
-  const trimmed = path.replace(/[/\\]+$/, '');
+  const trimmed = withoutTrailingSeparators(path);
   const cut = Math.max(trimmed.lastIndexOf('/'), trimmed.lastIndexOf('\\'));
   return cut < 0 ? trimmed : trimmed.slice(cut + 1);
 }
@@ -35,7 +47,7 @@ export function leafOf(path: string): string {
  * `/` or `.` would put a directory on screen that nobody asked about.
  */
 export function parentDirectoryOf(path: string): string {
-  const trimmed = path.replace(/[/\\]+$/, '');
+  const trimmed = withoutTrailingSeparators(path);
   const cut = Math.max(trimmed.lastIndexOf('/'), trimmed.lastIndexOf('\\'));
   return cut <= 0 ? trimmed : trimmed.slice(0, cut);
 }
@@ -73,7 +85,7 @@ const ELIDED = '…';
  * claim the reader cannot check.
  */
 export function shortenPath(path: string): string {
-  const trimmed = path.replace(/[/\\]+$/, '');
+  const trimmed = withoutTrailingSeparators(path);
   let cut = trimmed.length;
   for (let kept = 0; kept < KEPT_SEGMENTS; kept += 1) {
     const separator = Math.max(

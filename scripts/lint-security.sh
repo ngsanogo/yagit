@@ -30,7 +30,7 @@ if ! command -v gitleaks >/dev/null 2>&1; then
   # shellcheck disable=SC2064
   trap 'rm -rf "$tools"' EXIT
   archive="$tools/gitleaks.tgz"
-  curl --fail --silent --show-error --location --output "$archive" \
+  curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 --output "$archive" \
     "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
   echo "${GITLEAKS_SHA256}  ${archive}" | sha256sum --check --quiet
   tar --extract --gzip --file "$archive" --directory "$tools" gitleaks

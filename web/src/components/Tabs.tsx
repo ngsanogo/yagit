@@ -166,6 +166,7 @@ export function Tabs({ items, activeId, onSelect, onClose, className }: TabsProp
       <div
         ref={listRef}
         role="tablist"
+        tabIndex={-1}
         onKeyDown={handleKeyDown}
         onScroll={measure}
         className="flex min-w-0 flex-1 items-stretch gap-px overflow-x-auto"

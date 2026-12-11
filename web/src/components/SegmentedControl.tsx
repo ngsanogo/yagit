@@ -121,6 +121,7 @@ export function SegmentedControl<Value extends string>({
   return (
     <div
       role="radiogroup"
+      tabIndex={-1}
       aria-label={label}
       onKeyDown={handleKeyDown}
       className={cx(

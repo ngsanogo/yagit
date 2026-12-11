@@ -383,7 +383,13 @@ export function DiffView({
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col" onKeyDown={onFindShortcut}>
+    <div
+      className="flex h-full min-h-0 flex-col"
+      tabIndex={0}
+      role="region"
+      aria-label="Diff"
+      onKeyDown={onFindShortcut}
+    >
       <DiffHeader
         diff={diff}
         side={side}
@@ -432,6 +438,9 @@ export function DiffView({
         <div
           ref={scroller}
           className="absolute inset-0 overflow-auto font-mono text-xs"
+          tabIndex={0}
+          role="region"
+          aria-label="Diff lines"
           onKeyDown={moveByKey}
         >
           <Capped lines={drawn}>Hunk buttons act on the lines drawn, not on the rest.</Capped>
@@ -1288,6 +1297,9 @@ export function ReadOnlyPatch({
   return (
     <div
       className="flex min-h-0 flex-col"
+      tabIndex={0}
+      role="region"
+      aria-label="Commit patch"
       onKeyDown={(event) => {
         if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'f') {
           return;
