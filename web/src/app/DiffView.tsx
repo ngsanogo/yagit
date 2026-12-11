@@ -1299,7 +1299,7 @@ export function ReadOnlyPatch({
       className="flex min-h-0 flex-col"
       tabIndex={0}
       role="region"
-      aria-label="Commit patch"
+      aria-label="Patch"
       onKeyDown={(event) => {
         if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'f') {
           return;

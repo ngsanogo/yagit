@@ -785,7 +785,7 @@ export function Showcase() {
             <div
               tabIndex={0}
               role="group"
-              aria-label="Commit message body"
+              aria-label="Message body"
               className="mt-3 max-h-64 overflow-auto outline-none focus-visible:focus-ring"
             >
               <pre className="font-sans text-xs whitespace-pre-wrap text-ink-muted">
