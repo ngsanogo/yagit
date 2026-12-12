@@ -3,6 +3,7 @@ package api
 import (
 	"time"
 
+	"github.com/ngsanogo/yagit/internal/git"
 	"github.com/ngsanogo/yagit/internal/repo"
 )
 
@@ -49,6 +50,11 @@ type repositoryView struct {
 	// than 512 ref directories" is something a person can act on, and "could
 	// not watch this repository" is not.
 	WatchFailure string `json:"watch_failure,omitempty"`
+
+	// TrustWarnings is what the repository's own config named, when it was
+	// opened, for git to run: the settings that make opening it the same trust
+	// as running git in it. Never null, so an empty list means "none".
+	TrustWarnings []git.ExecutableSetting `json:"trust_warnings"`
 }
 
 // Both take the unwatched record rather than reading it off a server, so that
@@ -70,6 +76,8 @@ func repositoryViewOf(opened *repo.Repo, unwatched *unwatched) repositoryView {
 		Bare:     opened.Bare,
 		OpenedAt: opened.OpenedAt,
 		Watched:  true,
+
+		TrustWarnings: opened.ExecutableSettings(),
 	}
 	// Nil is accepted so that a caller without one — a test, or a daemon
 	// started with no watcher at all — still gets a view rather than a panic.

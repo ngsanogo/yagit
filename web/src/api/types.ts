@@ -847,6 +847,18 @@ export interface Repository {
    */
   watched: boolean;
   watch_failure?: string;
+
+  /**
+   * What the repository's own config named, when it was opened, for git to
+   * run — a filter, a signing program, an fsmonitor hook. Empty when nothing
+   * does. Values are shortened by the daemon.
+   */
+  trust_warnings: ExecutableSetting[];
+}
+
+export interface ExecutableSetting {
+  key: string;
+  value: string;
 }
 
 export type DiscoveredKind = 'top-level' | 'worktree' | 'submodule';

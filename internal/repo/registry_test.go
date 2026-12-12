@@ -402,6 +402,48 @@ func TestOpenAcceptsABareRepository(t *testing.T) {
 	}
 }
 
+func TestOpenReadsWhatTheLocalConfigRuns(t *testing.T) {
+	t.Parallel()
+
+	registry, root, runner := newRegistry(t)
+	path := filepath.Join(root, "project")
+	createRepo(t, runner, path)
+	if _, err := runner.Run(context.Background(), path,
+		"config", "core.sshCommand", "/opt/example/ssh"); err != nil {
+		t.Fatal(err)
+	}
+
+	opened, err := registry.Open(context.Background(), path)
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	settings := opened.ExecutableSettings()
+	if len(settings) != 1 || settings[0].Key != "core.sshcommand" || settings[0].Value != "/opt/example/ssh" {
+		t.Fatalf("ExecutableSettings = %+v", settings)
+	}
+}
+
+// git opens a repository whose config file is gone; `git config --local`
+// refuses to, and that must not become a refusal to open.
+func TestOpenAcceptsARepositoryWithNoConfigFile(t *testing.T) {
+	t.Parallel()
+
+	registry, root, runner := newRegistry(t)
+	path := filepath.Join(root, "project")
+	createRepo(t, runner, path)
+	if err := os.Remove(filepath.Join(path, ".git", "config")); err != nil {
+		t.Fatal(err)
+	}
+
+	opened, err := registry.Open(context.Background(), path)
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	if settings := opened.ExecutableSettings(); settings == nil || len(settings) != 0 {
+		t.Fatalf("ExecutableSettings = %#v, want an empty list", settings)
+	}
+}
+
 func TestOpenKeepsATrailingSpaceInADirectoryName(t *testing.T) {
 	t.Parallel()
 

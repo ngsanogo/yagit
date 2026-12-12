@@ -54,7 +54,7 @@ address, as is every request that arrives without a valid token.
 | --- | --- |
 | `GET /api/repos/discover` | The git repositories found under a directory, and what the scan refused to look at. |
 | `GET /api/repos` | The repositories currently open. |
-| `POST /api/repos` | Opens one, by path. Body: `{"path": "…"}`. |
+| `POST /api/repos` | Opens one, by path. Body: `{"path": "…"}`. A repository carries `trust_warnings`, `[{"key": "…", "value": "…"}]`: what its own config named, when it was opened, for git to run. Empty when nothing does; a value is cut at 80 characters. |
 | `POST /api/repos/clone/plan` | What cloning would run. Body: `{"url": "…", "path": "…"}`. Changes nothing. |
 | `POST /api/repos/clone` | Clones into `path` under `YAGIT_ROOT`, then opens it. Body: same. Response is NDJSON: `progress` lines, then `done` with the repository or `error`. |
 | `POST /api/repos/init/plan` | What making an empty repository would run. Body: `{"path": "…", "branch": ""}` — an empty branch is answered with this machine's `init.defaultBranch`. Changes nothing. |

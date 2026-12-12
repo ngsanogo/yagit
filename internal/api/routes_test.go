@@ -607,6 +607,54 @@ func TestOpeningARepositoryThenListingIt(t *testing.T) {
 	}
 }
 
+// Opening still succeeds; the open answer and the listing both name what the
+// repository's own config will have git run, and say "none" as an empty list.
+func TestOpeningARepositoryNamesTheProgramsItsConfigRuns(t *testing.T) {
+	t.Parallel()
+
+	handler, root := serverOnRoot(t)
+	plain := filepath.Join(root, "plain")
+	makeRepo(t, plain)
+	configured := filepath.Join(root, "configured")
+	makeRepo(t, configured)
+	gitOutput(t, configured, "config", "core.fsmonitor", "/opt/example/fsmonitor-hook")
+
+	type warned struct {
+		ID            string `json:"id"`
+		TrustWarnings []struct {
+			Key   string `json:"key"`
+			Value string `json:"value"`
+		} `json:"trust_warnings"`
+	}
+
+	response := postJSON(t, handler, "/api/repos", fmt.Sprintf(`{"path":%q}`, plain))
+	if response.Code != http.StatusCreated {
+		t.Fatalf("open: status = %d: %s", response.Code, response.Body)
+	}
+	if !strings.Contains(response.Body.String(), `"trust_warnings":[]`) {
+		t.Errorf("no warning is an empty list, not an absent or null one: %s", response.Body)
+	}
+
+	response = postJSON(t, handler, "/api/repos", fmt.Sprintf(`{"path":%q}`, configured))
+	if response.Code != http.StatusCreated {
+		t.Fatalf("open: status = %d: %s", response.Code, response.Body)
+	}
+	opened := decode[warned](t, response)
+	if len(opened.TrustWarnings) != 1 || opened.TrustWarnings[0].Key != "core.fsmonitor" ||
+		opened.TrustWarnings[0].Value != "/opt/example/fsmonitor-hook" {
+		t.Fatalf("trust_warnings = %+v", opened.TrustWarnings)
+	}
+
+	listed := decode[struct {
+		Repos []warned `json:"repos"`
+	}](t, get(t, handler, "/api/repos"))
+	for _, repository := range listed.Repos {
+		if repository.ID == opened.ID && len(repository.TrustWarnings) != 1 {
+			t.Errorf("the listing lost the warning: %+v", repository)
+		}
+	}
+}
+
 // ---------------------------------------------------------------------------
 // POST /api/repos — every refusal, and the status it becomes
 // ---------------------------------------------------------------------------
@@ -1430,7 +1478,7 @@ func TestTheWireFormatIsWhatTheClientDeclares(t *testing.T) {
 			// this repository is watched. What the shape has to carry either
 			// way is `watched` — a client that never sees the key cannot draw
 			// the case where it is false.
-			expected: []string{"bare", "id", "name", "opened_at", "path", "watched"},
+			expected: []string{"bare", "id", "name", "opened_at", "path", "trust_warnings", "watched"},
 		},
 		{
 			name:    "Commit",
