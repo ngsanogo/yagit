@@ -43,5 +43,5 @@ export function trackingBranchesOnRemote(refs: readonly Ref[], remote: string): 
         entry.kind === 'remote' && entry.name.startsWith(prefix) && entry.name !== `${prefix}HEAD`,
     )
     .map((entry) => entry.short_name.slice(remote.length + 1))
-    .sort();
+    .sort((left, right) => left.localeCompare(right));
 }

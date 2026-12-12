@@ -1,4 +1,3 @@
-import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { defineConfig, devices } from '@playwright/test';
 
@@ -9,12 +8,11 @@ import { baseURL } from './e2e/session';
  * The end-to-end tests run against a real daemon and Vite: the stack
  * `mise run dev` / `./do up` serves, reused when it is already up, otherwise
  * started for the run (`mise run test:e2e`).
+ *
+ * The token of that stack comes in YAGIT_TOKEN, which the task sets: the
+ * daemon started below reads the same variable.
  */
-process.env['YAGIT_TOKEN'] ??= execFileSync(
-  'go',
-  ['run', './cmd/yagit', '--print-checkout-token', '.yagit/session-token'],
-  { cwd: '..', encoding: 'utf8' },
-).trim();
+
 /**
  * The root of the daemon this suite starts, when it starts one: the fixtures,
  * not the developer's YAGIT_ROOT.

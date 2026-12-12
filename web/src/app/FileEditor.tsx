@@ -182,6 +182,7 @@ export function FileEditor({
     <>
       <div
         className="flex h-full min-h-0 flex-col"
+        tabIndex={-1}
         onKeyDown={(event) => {
           // The shortcut every editor has, and the one the browser would
           // otherwise answer by offering to save the page — which is why the

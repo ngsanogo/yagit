@@ -27,7 +27,7 @@ export function refsKey(scope: HistoryScope, refs: readonly string[]): string {
   if (scope !== 'refs') {
     return '';
   }
-  return [...new Set(refs)].sort().join('\u0000');
+  return [...new Set(refs)].sort((left, right) => left.localeCompare(right)).join('\u0000');
 }
 
 /**

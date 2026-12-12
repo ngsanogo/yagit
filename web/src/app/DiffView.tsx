@@ -383,7 +383,17 @@ export function DiffView({
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col" onKeyDown={onFindShortcut}>
+    <div
+      // Focusable by a click, not by Tab: pressing anywhere in the pane is
+      // enough for the find shortcut to be this diff's, and a stop that does
+      // nothing else would only be in a keyboard reader's way. A group, since
+      // the panel around it is already the landmark.
+      className="flex h-full min-h-0 flex-col outline-none"
+      tabIndex={-1}
+      role="group"
+      aria-label="Diff"
+      onKeyDown={onFindShortcut}
+    >
       <DiffHeader
         diff={diff}
         side={side}
@@ -431,7 +441,10 @@ export function DiffView({
       <div className="relative min-h-0 flex-1">
         <div
           ref={scroller}
-          className="absolute inset-0 overflow-auto font-mono text-xs"
+          className="absolute inset-0 overflow-auto font-mono text-xs outline-none focus-visible:focus-ring"
+          tabIndex={0}
+          role="group"
+          aria-label="Diff lines"
           onKeyDown={moveByKey}
         >
           <Capped lines={drawn}>Hunk buttons act on the lines drawn, not on the rest.</Capped>
@@ -1287,7 +1300,10 @@ export function ReadOnlyPatch({
 
   return (
     <div
-      className="flex min-h-0 flex-col"
+      className="flex min-h-0 flex-col outline-none"
+      tabIndex={-1}
+      role="group"
+      aria-label="Patch"
       onKeyDown={(event) => {
         if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'f') {
           return;

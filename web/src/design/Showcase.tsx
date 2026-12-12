@@ -782,14 +782,16 @@ export function Showcase() {
                 named landmark, and nesting a second one inside it puts a
                 scroll box into the list a screen reader offers as the parts of
                 the screen. */}
-            <pre
+            <div
               tabIndex={0}
               role="group"
-              aria-label="Commit message body"
-              className="mt-3 max-h-64 overflow-auto font-sans text-xs whitespace-pre-wrap text-ink-muted outline-none focus-visible:focus-ring"
+              aria-label="Message body"
+              className="mt-3 max-h-64 overflow-auto outline-none focus-visible:focus-ring"
             >
-              {SAMPLE_BODY}
-            </pre>
+              <pre className="font-sans text-xs whitespace-pre-wrap text-ink-muted">
+                {SAMPLE_BODY}
+              </pre>
+            </div>
           </div>
         </Section>
 

@@ -10,6 +10,14 @@ import { Spinner } from '../components/Spinner';
 import { GitErrorAlert } from '../lib/errorDisplay';
 import { allowedRootQuery } from './allowedRoot';
 
+function stripTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === '/') {
+    end -= 1;
+  }
+  return value.slice(0, end);
+}
+
 /**
  * Suggested leaf name for a clone destination, taken from the URL's last path
  * segment — the same guess `git clone` itself makes when no path is given.
@@ -19,7 +27,7 @@ import { allowedRootQuery } from './allowedRoot';
  * user to fill rather than inventing a directory called "git".
  */
 export function suggestedCloneName(url: string): string {
-  const trimmed = url.trim().replace(/\/+$/, '');
+  const trimmed = stripTrailingSlashes(url.trim());
   if (trimmed === '') {
     return '';
   }
@@ -123,7 +131,7 @@ export function CloneRepository({ onOpened }: { onOpened?: (id: string) => void 
     if (leaf === '' || root === undefined) {
       return;
     }
-    setPath(`${root.replace(/\/+$/, '')}/${leaf}`);
+    setPath(`${stripTrailingSlashes(root)}/${leaf}`);
   };
 
   const planFailure = askPlan.error;
