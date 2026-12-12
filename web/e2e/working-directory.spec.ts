@@ -146,6 +146,26 @@ test('shows a file diff, and stages the whole file', async ({ page }) => {
 });
 
 /**
+ * The find shortcut is this diff's as soon as the reader has clicked in it.
+ *
+ * A click lands on the nearest thing that takes the focus. While nothing in
+ * the pane did, the key went to the page instead, and the browser's own find
+ * opened over a diff that has one.
+ */
+test('finds in a diff from the keyboard, once it has been clicked', async ({ page }) => {
+  await openChangedRepository(page, 'wd-find');
+
+  await fileRow(page, 'edited.txt').click();
+  await page.getByText('three', { exact: true }).click();
+  await page.keyboard.press('ControlOrMeta+f');
+
+  const find = page.getByRole('searchbox', { name: 'Find in this diff' });
+  await expect(find).toBeFocused();
+  await find.fill('four');
+  await expect(page.getByText('1 of 1', { exact: true })).toBeVisible();
+});
+
+/**
  * The operation the whole patch builder exists for.
  *
  * One of the two changes in the file is staged and the other is not, which

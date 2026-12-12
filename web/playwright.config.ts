@@ -1,4 +1,3 @@
-import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { defineConfig, devices } from '@playwright/test';
 
@@ -10,29 +9,10 @@ import { baseURL } from './e2e/session';
  * `mise run dev` / `./do up` serves, reused when it is already up, otherwise
  * started for the run (`mise run test:e2e`).
  *
- * `go` is resolved on a fixed PATH of unwritable directories (mise shims,
- * Homebrew, system bins), never the caller's full PATH — SonarCloud S4036.
- * Override with YAGIT_GO when that layout does not hold.
+ * The token of that stack comes in YAGIT_TOKEN, which the task sets: the
+ * daemon started below reads the same variable.
  */
-const goBin = process.env.YAGIT_GO?.trim() || 'go';
-const goPath = [
-  process.env.HOME ? `${process.env.HOME}/.local/share/mise/shims` : '',
-  '/opt/homebrew/bin',
-  '/usr/local/go/bin',
-  '/usr/bin',
-  '/bin',
-]
-  .filter(Boolean)
-  .join(':');
-process.env['YAGIT_TOKEN'] ??= execFileSync(
-  goBin,
-  ['run', './cmd/yagit', '--print-checkout-token', '.yagit/session-token'],
-  {
-    cwd: '..',
-    encoding: 'utf8',
-    env: { ...process.env, PATH: goPath },
-  },
-).trim();
+
 /**
  * The root of the daemon this suite starts, when it starts one: the fixtures,
  * not the developer's YAGIT_ROOT.

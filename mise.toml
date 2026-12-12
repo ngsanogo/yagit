@@ -189,7 +189,7 @@ run = "pnpm --dir web run test"
 [tasks."test:e2e"]
 description = "Playwright against the development stack (started for the run if it is not up)"
 depends = ["bootstrap:browsers"]
-run = "pnpm --dir web run test:e2e"
+run = 'YAGIT_TOKEN="${YAGIT_TOKEN:-$(mise run --quiet token)}" pnpm --dir web run test:e2e'
 
 [tasks."test:release"]
 description = "Playwright against the built binary for this machine (after `mise run build`)"
