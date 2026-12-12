@@ -96,14 +96,14 @@ func isSchemeByte(b byte) bool {
 // isAuthorityByte reports whether b can appear in the part of a URL before the
 // path.
 //
-// Everything except the delimiters that end an authority — `/`, `?`, `#` — and
-// the characters that end a URL inside running text: whitespace, and the
-// quotes and brackets git wraps a URL in when it names one in an error. A
-// password may legitimately contain punctuation, which is why the rule is
-// stated as what stops the scan rather than as what is allowed.
+// An authority ends at the path (`/`), query (`?`), fragment (`#`), or at the
+// whitespace and quotes/brackets git wraps a URL in when it names one in an
+// error. Commas, semicolons and parentheses are left inside: a password may
+// hold them unescaped, and stopping the scan there used to leave
+// `https://u:pa,ss@host/` untouched so the secret reached the log.
 func isAuthorityByte(b byte) bool {
 	switch b {
-	case '/', '?', '#', ' ', '\t', '\n', '\r', '"', '\'', '`', '<', '>', '[', ']', '(', ')', ',', ';':
+	case '/', '?', '#', ' ', '\t', '\n', '\r', '"', '\'', '`', '<', '>', '[', ']':
 		return false
 	}
 	return true

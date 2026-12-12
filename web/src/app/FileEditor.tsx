@@ -182,11 +182,11 @@ export function FileEditor({
     <>
       <div
         className="flex h-full min-h-0 flex-col"
-        tabIndex={-1}
         onKeyDown={(event) => {
-          // The shortcut every editor has, and the one the browser would
-          // otherwise answer by offering to save the page — which is why the
-          // default is prevented whether or not there is anything to write.
+          // Bubbles from the textarea and the header controls — no tab stop of
+          // its own. The shortcut every editor has, and the one the browser
+          // would otherwise answer by offering to save the page — which is why
+          // the default is prevented whether or not there is anything to write.
           if (event.key === 's' && (event.metaKey || event.ctrlKey)) {
             event.preventDefault();
             save();

@@ -435,6 +435,14 @@ func newHTTPServer(handler http.Handler, events *api.EventStream) *http.Server {
 	server := &http.Server{
 		Handler:           handler,
 		ReadHeaderTimeout: 10 * time.Second,
+		// Bound how long a keep-alive connection may sit idle. ReadTimeout is
+		// deliberately unset: the event stream holds one connection open for
+		// the life of a tab, and a whole-request deadline would cut it.
+		IdleTimeout: 120 * time.Second,
+		// Cap request-line and header size so a probe cannot pin memory with
+		// megabyte headers before the handler runs. Go's default is the same
+		// figure; stating it here keeps the bound next to the other timeouts.
+		MaxHeaderBytes: 1 << 20,
 	}
 	server.RegisterOnShutdown(events.Close)
 	return server

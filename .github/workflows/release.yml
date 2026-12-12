@@ -1,7 +1,8 @@
 name: Release
 
 # Actions are pinned by digest — see the note at the top of ci.yml. It matters
-# most here: this is the workflow that holds `contents: write`.
+# most here: this is the workflow that holds `contents: write`, and only on the
+# publish job.
 
 # Releases happen by merging to main. Nobody tags anything by hand.
 #
@@ -10,9 +11,11 @@ name: Release
 # a branch of docs, tests and CI work produces no release, which is right,
 # because a release nobody can tell apart from the last one is noise.
 #
-# Two jobs rather than one. Deciding is cheap and runs on every merge; building
-# six binaries, signing them and generating a bill of materials is not, and
-# runs only when there is something to publish.
+# Three jobs rather than one. Deciding is cheap and runs on every merge;
+# building six binaries and generating a bill of materials is not, and runs
+# only when there is something to publish; publishing alone holds the write
+# token, so a compromised dependency during lint/test/build cannot create a
+# tag or a release.
 on:
   push:
     branches: [main]
@@ -38,7 +41,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
-      # Empty when nothing warrants a release, which is how `publish` below
+      # Empty when nothing warrants a release, which is how `build` below
       # knows to stay out of it.
       version: ${{ steps.decide.outputs.version }}
 
@@ -71,18 +74,20 @@ jobs:
 
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
-  publish:
-    name: Build and publish
+  build:
+    name: Build
     needs: decide
     if: needs.decide.outputs.version != ''
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
-      # Needed to create the release and attach the binaries. Scoped to this job
-      # so the rest of the workflow stays read-only.
-      contents: write # create the tag and the release, upload the binaries
-      id-token: write # obtain the short-lived signing certificate for the attestations
-      attestations: write # record them against this repository
+      contents: read
+      # Signing and recording provenance for what this job itself built. The
+      # write token that creates the release stays on `publish` below, so a
+      # compromised dependency during lint, test or build cannot tag main or
+      # attach binaries.
+      id-token: write # short-lived signing certificate for the attestations
+      attestations: write # record provenance against this repository
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -90,10 +95,6 @@ jobs:
           # `mise run build` stamps the binary through `git describe`; without the
           # tags it would silently produce "dev" and ship a mislabelled release.
           fetch-depth: 0
-
-          # checkout otherwise leaves the job's token in .git/config, where
-          # every later step can read it — and this job's token can write to
-          # the repository. Nothing here pushes, so nothing here needs it.
           persist-credentials: false
 
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
@@ -116,8 +117,8 @@ jobs:
       # Tagged locally before the build, and only locally: `mise run build` stamps
       # the binary with `git describe`, so without the tag in place first every
       # binary in the release would carry the version before it. The tag
-      # reaches the remote below, as part of creating the release, so a build
-      # that fails leaves no tag behind pointing at something unpublished.
+      # reaches the remote in `publish`, as part of creating the release, so a
+      # build that fails leaves no tag behind pointing at something unpublished.
       - name: Stamp the version
         env:
           VERSION: ${{ needs.decide.outputs.version }}
@@ -159,6 +160,33 @@ jobs:
           artifact-name: yagit.spdx.json
           output-file: dist/yagit.spdx.json
 
+      - name: Upload release assets
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-dist
+          path: |
+            dist/yagit-*
+            dist/SHA256SUMS
+            dist/yagit.spdx.json
+          if-no-files-found: error
+
+  publish:
+    name: Publish
+    needs: [decide, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      # Needed to create the release and attach the binaries. Scoped to this
+      # job so lint, test and build never see a write token.
+      contents: write # create the tag and the release, upload the binaries
+
+    steps:
+      - name: Download release assets
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: release-dist
+          path: dist
+
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
@@ -173,8 +201,8 @@ jobs:
         run: |
           # --target pins the release to the commit that was built, rather than
           # to whatever main points at by the time this line runs. It also
-          # creates the tag on the remote, so the local one above never has to
-          # be pushed with a credential this job does not keep.
+          # creates the tag on the remote, so the local one from `build` never
+          # has to be pushed with a credential that job does not keep.
           gh release create "$TAG" \
             --title "$TAG" \
             --target "$GITHUB_SHA" \

@@ -443,7 +443,11 @@ export function DiffView({
           ref={scroller}
           className="absolute inset-0 overflow-auto font-mono text-xs outline-none focus-visible:focus-ring"
           tabIndex={0}
-          role="group"
+          // textbox: a scrollable reading surface that must take Tab so the
+          // lines past the fold stay reachable from the keyboard (WCAG 2.1.1).
+          // Arrows still move between changed-line buttons inside it.
+          role="textbox"
+          aria-readonly="true"
           aria-label="Diff lines"
           onKeyDown={moveByKey}
         >

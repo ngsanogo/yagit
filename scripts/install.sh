@@ -57,7 +57,9 @@ download() {
 		curl -fsSL --proto '=https' --tlsv1.2 -o "$out" "$url" \
 			|| die "download failed: ${url}"
 	elif command -v wget >/dev/null 2>&1; then
-		wget -q -O "$out" "$url" || die "download failed: ${url}"
+		# Match curl's HTTPS-only floor: a cleartext redirect must not be
+		# followed, and wget without --https-only would.
+		wget --https-only -q -O "$out" "$url" || die "download failed: ${url}"
 	else
 		die "need curl or wget on PATH"
 	fi

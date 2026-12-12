@@ -778,13 +778,12 @@ export function Showcase() {
               </Button>
             </div>
 
-            {/* group rather than region: the panel around this is already a
-                named landmark, and nesting a second one inside it puts a
-                scroll box into the list a screen reader offers as the parts of
-                the screen. */}
+            {/* Read-only textbox rather than a nested landmark: the panel
+                around this is already one. Matches CommitDetails. */}
             <div
               tabIndex={0}
-              role="group"
+              role="textbox"
+              aria-readonly="true"
               aria-label="Message body"
               className="mt-3 max-h-64 overflow-auto outline-none focus-visible:focus-ring"
             >
