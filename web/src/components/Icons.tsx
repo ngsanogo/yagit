@@ -258,6 +258,18 @@ export function TrashIcon(props: IconProps) {
   );
 }
 
+/** A broom: `git clean`, sweeping out what git does not track. */
+export function BroomIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M13.75 2.25 9.25 6.75" />
+      <path d="M6.5 6l3.5 3.5" />
+      <path d="M6.5 6C4.5 6.75 2.75 8.75 2 11.75L4.25 14C7.25 13.25 9.25 11.5 10 9.5" />
+      <path d="M4.5 10.25 3.25 12.5M6.5 11.25l-1 1.75" />
+    </Icon>
+  );
+}
+
 /** An eye struck through: a file git is told to stop looking at. */
 export function IgnoreIcon(props: IconProps) {
   return (

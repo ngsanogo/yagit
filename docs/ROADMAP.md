@@ -56,6 +56,11 @@ to keep in step.
   range applies cleanly and stages a file nobody asked for. The context around
   each hunk widens from git's three lines to fifty on request, and a selection
   made on the wider diff stages the same.
+- **Clean** the work tree from the head of the unstaged list: `git clean -d`
+  lists what it would remove, folders whole and empty ones included, and
+  ignored files only when the box is ticked. The removal names every listed
+  path as a literal pathspec and refuses to run if the list has changed since
+  it was shown. A nested repository is never touched.
 - **Ignore** a file from its row: the file itself, every file with its
   extension, the folder it sits in, or a pattern typed in. git's own matcher
   lists the files the line would hide before it is written, and the line goes

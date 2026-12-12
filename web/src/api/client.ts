@@ -1,6 +1,7 @@
 import type {
   AllowedRoot,
   CherryPickPlan,
+  CleanPlan,
   ClonePlan,
   InitPlan,
   CommitPage,
@@ -1237,6 +1238,25 @@ export const api = {
    */
   discardPlan: (id: string, paths: string[], lines?: LineSelection) =>
     worktree<DiscardPlan>(id, 'discard/plan', paths, lines),
+
+  /** What `git clean -d` (with `-x` when `ignored`) would remove, removing nothing. */
+  cleanPlan: (id: string, ignored: boolean) =>
+    request<CleanPlan>(`/api/repos/${id}/clean/plan`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ignored }),
+    }),
+
+  /**
+   * Removes what the plan listed. No paths travel: the daemon re-reads the dry
+   * run and runs only if it still matches `plan`, the plan's id.
+   */
+  clean: (id: string, ignored: boolean, plan: string) =>
+    request<WorkingDirectory>(`/api/repos/${id}/clean`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ignored, plan }),
+    }),
 
   /** Which untracked files a .gitignore pattern would hide, writing nothing. */
   ignorePlan: (id: string, pattern: string) =>

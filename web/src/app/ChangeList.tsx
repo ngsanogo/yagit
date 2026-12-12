@@ -4,7 +4,14 @@ import type { FileStatus } from '../api/types';
 import { Badge } from '../components/Badge';
 import { Button, IconButton } from '../components/Button';
 import { describeKind, FileStatusMark } from '../components/FileStatusMark';
-import { CheckIcon, IgnoreIcon, MinusIcon, PlusIcon, TrashIcon } from '../components/Icons';
+import {
+  BroomIcon,
+  CheckIcon,
+  IgnoreIcon,
+  MinusIcon,
+  PlusIcon,
+  TrashIcon,
+} from '../components/Icons';
 import { cx } from '../lib/cx';
 import { pluralize } from '../lib/format';
 import { REVEALED_ON_ATTENTION } from '../lib/reveal';
@@ -94,6 +101,13 @@ interface ChangeListProps {
    */
   onIgnore?: (file: FileStatus) => void;
 
+  /**
+   * Opens the `git clean` confirmation. Offered where the list holds a file
+   * git does not track; what the clean removes is git's dry run, over the
+   * whole work tree.
+   */
+  onClean?: () => void;
+
   busy: boolean;
 }
 
@@ -107,6 +121,7 @@ export function ChangeList({
   moveLabel,
   onDiscard,
   onIgnore,
+  onClean,
   busy,
 }: ChangeListProps) {
   /*
@@ -309,6 +324,18 @@ export function ChangeList({
             >
               Discard all
             </Button>
+          )}
+          {/* A glyph rather than a word: the header holds two worded buttons
+              already, and at the panel's usual width a third pushed itself
+              out past the edge. */}
+          {onClean !== undefined && (
+            <IconButton
+              icon={<BroomIcon />}
+              className={DISCARD_ON_SURFACE}
+              disabled={busy}
+              onClick={onClean}
+              aria-label="Clean untracked files…"
+            />
           )}
         </div>
       </header>

@@ -20,6 +20,8 @@ import { cx } from '../lib/cx';
 import { errorDescription, refusalHeading } from '../lib/errorDisplay';
 import { pluralize } from '../lib/format';
 import { ChangeList, type Selection } from './ChangeList';
+import { describeCleaned } from './clean';
+import { CleanDialog, cleanRequestOf, type CleanRequest } from './CleanDialog';
 import { CommitBox } from './CommitBox';
 import { DiffView, ViewToggles, type DiffAction } from './DiffView';
 import { FileEditor, KeepWholeFileDialog } from './FileEditor';
@@ -92,6 +94,8 @@ export function ChangesView({
   onDraftChange,
 }: ChangesViewProps) {
   const [pendingDiscard, setPendingDiscard] = useState<DiscardRequest>();
+  // The `git clean` confirmation, opened on git's dry run like the discard.
+  const [pendingClean, setPendingClean] = useState<CleanRequest>();
 
   /**
    * The conflicted file whose deletion is being proposed, or nothing.
@@ -261,12 +265,15 @@ export function ChangesView({
     operations.unstage.isPending ||
     operations.discard.isPending ||
     operations.discardPlan.isPending ||
+    operations.cleanPlan.isPending ||
+    operations.clean.isPending ||
     operations.ignore.isPending ||
     operations.save.isPending ||
     operations.resolve.isPending ||
     operations.mergetool.isPending ||
     operations.mergetoolPlan.isPending ||
     pendingDiscard !== undefined ||
+    pendingClean !== undefined ||
     pendingIgnore !== undefined ||
     pendingMergetool !== undefined;
 
@@ -369,6 +376,32 @@ export function ChangesView({
         onError: (error) => report('read what discarding would run', error),
       },
     );
+  }
+
+  /**
+   * Asks git what a clean would remove, and puts the question once it has
+   * answered — or says there is nothing to ask about.
+   *
+   * The button only shows beside an untracked file, and git can still list
+   * nothing: that entry may be a nested repository, which `git clean -d`
+   * leaves alone, or the file may have gone since the poll. A box listing
+   * nothing would offer a command with no path in it.
+   */
+  function proposeClean(ignored: boolean) {
+    operations.cleanPlan.mutate(ignored, {
+      onSuccess: (plan) => {
+        const request = cleanRequestOf(plan, ignored);
+        setPendingClean(request);
+        if (request === undefined) {
+          toast.push({
+            tone: 'info',
+            title: 'Nothing to clean',
+            detail: 'git clean lists nothing it would remove here.',
+          });
+        }
+      },
+      onError: (error) => report('read what cleaning would remove', error),
+    });
   }
 
   /**
@@ -576,6 +609,9 @@ export function ChangesView({
                   moveLabel="Stage"
                   onDiscard={(files) => proposeDiscard(files)}
                   onIgnore={setPendingIgnore}
+                  {...(changed.some((file) => file.kind === 'untracked')
+                    ? { onClean: () => proposeClean(false) }
+                    : {})}
                   busy={busy}
                 />
               </>
@@ -744,6 +780,30 @@ export function ChangesView({
           );
         }}
       />
+
+      {pendingClean !== undefined && (
+        <CleanDialog
+          request={pendingClean}
+          busy={operations.clean.isPending}
+          planning={operations.cleanPlan.isPending}
+          onIgnoredChange={proposeClean}
+          onCancel={() => setPendingClean(undefined)}
+          onConfirm={(request) => {
+            operations.clean.mutate(
+              { ignored: request.ignored, plan: request.id },
+              {
+                onSuccess: () =>
+                  toast.push({ tone: 'success', title: describeCleaned(request.paths) }),
+                // A 409 is the work tree having moved under the list; the
+                // daemon's sentence says so, and pressing Clean… again reads
+                // the list afresh.
+                onError: (error) => report('clean the work tree', error),
+                onSettled: () => setPendingClean(undefined),
+              },
+            );
+          }}
+        />
+      )}
 
       {pendingIgnore !== undefined && (
         <IgnoreDialog

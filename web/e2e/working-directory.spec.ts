@@ -316,6 +316,54 @@ test('names what a discard destroys, and shows the command', async ({ page }) =>
   await expect(page.getByText(command).first()).toBeVisible();
 });
 
+test('cleans what git clean lists, after showing the list and the command', async ({ page }) => {
+  await openChangedRepository(page, 'wd-clean');
+
+  // A folder, and an ignored file the default clean leaves alone. Excluded
+  // through info/exclude so no .gitignore joins the list.
+  const path = scratchFixture('wd-clean');
+  writeFileSync(join(path, '.git', 'info', 'exclude'), '*.log\n');
+  mkdirSync(join(path, 'build'));
+  writeFileSync(join(path, 'build', 'out.js'), 'generated\n');
+  writeFileSync(join(path, 'debug.log'), 'ignored\n');
+  await expect(fileRow(page, 'build/out.js')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Clean untracked files…' }).click();
+
+  const dialog = page.getByRole('dialog', { name: 'Remove untracked files?' });
+  await expect(dialog).toContainText('build/ — the folder');
+  await expect(dialog).toContainText('untracked.txt');
+  await expect(dialog).not.toContainText('debug.log');
+  const command = "git clean --force -d -- ':(literal)build/' ':(literal)untracked.txt'";
+  await expect(dialog).toContainText(command);
+  expect(await violations(page)).toEqual([]);
+
+  // Ignored files are a choice made on the box, and the list follows it. A
+  // click rather than check(): the box shows the plan's answer, so it ticks
+  // when the daemon has re-read the dry run, not on the press.
+  const ignored = page.getByRole('checkbox', { name: /Include ignored files/ });
+  await ignored.click();
+  const withIgnored = page.getByRole('dialog', { name: 'Remove untracked and ignored files?' });
+  await expect(withIgnored).toContainText(
+    "git clean --force -d -x -- ':(literal)build/' ':(literal)debug.log' ':(literal)untracked.txt'",
+  );
+  await expect(ignored).toBeChecked();
+  await ignored.click();
+  await expect(dialog).toContainText(command);
+  await expect(ignored).not.toBeChecked();
+
+  await dialog.getByRole('button', { name: 'Clean', exact: true }).click();
+
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('heading', { name: /Changes — 0 staged, 2 unstaged/ })).toBeVisible();
+  await expect(fileRow(page, 'untracked.txt')).toBeHidden();
+  await expect(fileRow(page, 'build/out.js')).toBeHidden();
+  expect(readFileSync(join(path, 'debug.log'), 'utf8')).toBe('ignored\n');
+
+  await page.getByRole('button', { name: 'Command log' }).click();
+  await expect(page.getByText(command).first()).toBeVisible();
+});
+
 test('ignores an untracked file, after naming what the line would hide', async ({ page }) => {
   await openChangedRepository(page, 'wd-ignore');
 

@@ -1268,6 +1268,21 @@ export interface DiscardPlan {
 }
 
 /**
+ * What `git clean` would remove, as git's own dry run listed it, and the
+ * commands that would remove exactly that.
+ *
+ * `id` leases the clean: the daemon reads the dry run again and refuses with a
+ * 409 when the answer has changed, so what goes is what was shown.
+ */
+export interface CleanPlan {
+  /** Relative to the top of the work tree. A folder ends in `/`. */
+  paths: string[];
+  id: string;
+  /** Empty when `paths` is: nothing would run. */
+  commands: string[];
+}
+
+/**
  * What adding a pattern to the top-level .gitignore would hide, before it is
  * written. git's own matcher answered, so this is what the changes list will
  * actually lose.

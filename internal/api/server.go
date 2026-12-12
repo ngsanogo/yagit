@@ -313,6 +313,10 @@ func (s *Server) Handler() http.Handler {
 	// it has to show the exact command, and the exact command is this one's to
 	// know.
 	protected.HandleFunc("POST /api/repos/{id}/discard/plan", s.handleDiscardPlan)
+	// Bulk removal of what git does not track. The clean is leased on the
+	// plan's id rather than handed paths; see clean.go.
+	protected.HandleFunc("POST /api/repos/{id}/clean/plan", s.handlePlanClean)
+	protected.HandleFunc("POST /api/repos/{id}/clean", s.handleClean)
 	protected.HandleFunc("POST /api/repos/{id}/ignore/plan", s.handleIgnorePlan)
 	protected.HandleFunc("POST /api/repos/{id}/ignore", s.handleIgnore)
 	protected.HandleFunc("POST /api/repos/{id}/commit", s.handleCreateCommit)
