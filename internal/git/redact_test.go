@@ -57,6 +57,16 @@ func TestRedactTextHidesCredentialsInsideASentence(t *testing.T) {
 			want: "see ://nothing here",
 		},
 		{
+			name: "a password holding a comma stays redacted",
+			in:   "fatal: repository 'https://ada:pa,ss@" + "git.example.com/ada/x.git/' not found",
+			want: "fatal: repository 'https://ada:***@git.example.com/ada/x.git/' not found",
+		},
+		{
+			name: "a password holding a semicolon stays redacted",
+			in:   "fatal: repository 'https://ada:pa;ss@git.example.com/ada/x.git/' not found",
+			want: "fatal: repository 'https://ada:***@git.example.com/ada/x.git/' not found",
+		},
+		{
 			name: "nothing to do",
 			in:   "error: pathspec 'main' did not match",
 			want: "error: pathspec 'main' did not match",

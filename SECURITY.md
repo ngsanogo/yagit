@@ -88,11 +88,21 @@ The rest of the model follows from those two:
   paths), and nothing user-supplied appears in it: the plan travels as a file of
   object names and verbs the daemon checked.
 - **The daemon builds git's environment from an allowlist** rather than
-  inheriting yours, so a stray `GIT_DIR` or `GIT_SSH_COMMAND` has no effect. It
+  inheriting yours, so a stray `GIT_DIR` or `GIT_WORK_TREE` has no effect. It
   pins `LC_ALL=C`, `GIT_TERMINAL_PROMPT=0`, `GIT_OPTIONAL_LOCKS=0`,
-  `GIT_PAGER=cat` and passes `PATH`, `HOME` and, when set, `GIT_CONFIG_GLOBAL`
-  and `GIT_CONFIG_SYSTEM`. `HOME` is deliberate: yagit runs *your* git with your
-  configuration.
+  `GIT_PAGER=cat` and `protocol.ext.allow=never`, and passes `PATH`, `HOME`
+  and, when set, `GIT_CONFIG_GLOBAL`, `GIT_CONFIG_SYSTEM`, `GIT_SSH_COMMAND`,
+  `GIT_SSH`, the proxy variables, and the variables a signing agent needs.
+  `HOME` and `GIT_SSH_COMMAND` are deliberate: yagit runs *your* git with your
+  configuration and the ssh you already use from a terminal.
+- **Opening a repository means trusting its local configuration.** yagit
+  refuses to write under `.git` (so a route cannot plant `core.fsmonitor` or a
+  hook path), and it never bypasses `safe.directory`. A repository copied or
+  unpacked under `YAGIT_ROOT` with a `.git/config` that already names programs
+  (`core.fsmonitor`, `core.sshCommand`, `gpg.program`, `credential.helper`,
+  `filter.*`, `core.hooksPath`) is the same trust as `cd` into it and running
+  git yourself: those settings run. Prefer a clone through yagit, which does
+  not import a remote's config.
 
 ## Verifying a release
 

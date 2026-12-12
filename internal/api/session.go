@@ -109,6 +109,11 @@ func readSessionToken(request *http.Request) (string, error) {
 	// and the disagreement is silent: a reader told to reload a page whose
 	// form was never read.
 	if fromTheDoorPage(request) {
+		// Same ceiling as the JSON arm: ParseForm otherwise reads up to the
+		// server's default (10 MiB), and this route answers before any token
+		// is checked — an unauthenticated caller must not be able to push
+		// megabytes of form noise through it.
+		request.Body = http.MaxBytesReader(nil, request.Body, maxRequestBody)
 		if err := request.ParseForm(); err != nil {
 			return "", fmt.Errorf("%w: %w", errInvalidSessionBody, err)
 		}

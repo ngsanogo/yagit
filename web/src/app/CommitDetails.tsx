@@ -433,13 +433,13 @@ function Body({
           // abnormal case — without a tab stop the line past the cap would be
           // reachable by pointer alone (WCAG 2.1.1), and invisible to the axe
           // gate because every fixture commit is written with a one-line `-m`.
-          // `group` rather than `region`: the panel around this is already a
-          // named landmark, and nesting a second one inside it puts a scroll
-          // box into the list a screen reader offers as the parts of the
-          // screen.
+          // A read-only textbox rather than a nested landmark: the panel
+          // around this is already one, and a second region would appear in
+          // the list a screen reader offers as the parts of the screen.
           <div
             tabIndex={0}
-            role="group"
+            role="textbox"
+            aria-readonly="true"
             aria-label="Message body"
             className="max-h-64 overflow-auto outline-none focus-visible:focus-ring"
           >
