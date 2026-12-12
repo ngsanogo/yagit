@@ -181,6 +181,13 @@ jobs:
       contents: write # create the tag and the release, upload the binaries
 
     steps:
+      # gh release create --generate-notes walks the repository. The assets
+      # arrive from the Build job; this checkout is only so gh has a .git.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
       - name: Download release assets
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
