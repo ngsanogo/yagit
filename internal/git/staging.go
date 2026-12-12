@@ -235,16 +235,22 @@ func (r *Runner) DiscardUntracked(ctx context.Context, dir string, paths []strin
 // files at all — is worse than doing it in three commands the log panel shows
 // one after another.
 func DiscardUntrackedBatches(paths []string) [][]string {
+	return cleanBatches([]string{"clean", "--force", "--"}, paths)
+}
+
+// cleanBatches splits paths into `git clean` commands that each start with
+// head, which ends in `--`. Shared with CleanBatches in clean.go.
+func cleanBatches(head, paths []string) [][]string {
 	specs := literalPathspecs(paths)
 
 	batches := make([][]string, 0, 1)
-	batch := []string{"clean", "--force", "--"}
+	batch := append([]string{}, head...)
 	length := 0
 
 	for _, spec := range specs {
 		if length > 0 && length+len(spec)+1 > maxPathspecArgv {
 			batches = append(batches, batch)
-			batch = []string{"clean", "--force", "--"}
+			batch = append([]string{}, head...)
 			length = 0
 		}
 		batch = append(batch, spec)

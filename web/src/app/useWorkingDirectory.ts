@@ -260,6 +260,18 @@ export function useWorktreeOperations(repositoryId: string) {
     mutationFn: ({ paths, lines }: WorktreeRequest) => api.discardPlan(repositoryId, paths, lines),
   });
 
+  // The same pair for `git clean`: a plan that changes nothing, then the
+  // removal it leases.
+  const cleanPlan = useMutation({
+    mutationFn: (ignored: boolean) => api.cleanPlan(repositoryId, ignored),
+  });
+
+  const clean = useMutation({
+    mutationFn: ({ ignored, plan }: { ignored: boolean; plan: string }) =>
+      api.clean(repositoryId, ignored, plan),
+    onSuccess: settle,
+  });
+
   /**
    * Adds a pattern to the .gitignore. The files it hides leave the status the
    * daemon answers with, and the .gitignore joins it. The file's own cache
@@ -357,6 +369,8 @@ export function useWorktreeOperations(repositoryId: string) {
     unstage,
     discard,
     discardPlan,
+    cleanPlan,
+    clean,
     ignore,
     save,
     resolve,
