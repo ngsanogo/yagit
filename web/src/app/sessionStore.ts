@@ -1,3 +1,5 @@
+import type { ExecutableSetting } from '../api/types';
+
 /**
  * Session preferences that outlive a reload.
  *
@@ -15,6 +17,7 @@ const ACTIVE_KEY = 'yagit.active-path';
 const THEME_KEY = 'yagit.theme';
 const SCOPE_KEY = 'yagit.history-scope';
 const ONBOARDING_KEY = 'yagit.onboarding-done';
+const TRUST_KEY = 'yagit.trust-acknowledged';
 
 /** What actually gets painted. `data-theme` is always one of these two. */
 export type Theme = 'dark' | 'light';
@@ -212,5 +215,46 @@ export function writeOnboardingDone(): void {
     localStorage.setItem(ONBOARDING_KEY, '1');
   } catch {
     // Preference lost on reload.
+  }
+}
+
+/**
+ * The settings a trust warning was about, as one comparable string.
+ *
+ * A dismissal is remembered against this rather than against the path alone:
+ * a config that names another program after the reader said "seen" is a
+ * warning they have not seen.
+ */
+export function trustSignature(settings: ExecutableSetting[]): string {
+  return settings.map((setting) => `${setting.key}=${setting.value}`).join('\n');
+}
+
+export function readTrustAcknowledged(path: string, signature: string): boolean {
+  try {
+    const raw = localStorage.getItem(TRUST_KEY);
+    if (raw === null) {
+      return false;
+    }
+    const parsed: unknown = JSON.parse(raw);
+    if (parsed === null || typeof parsed !== 'object') {
+      return false;
+    }
+    return (parsed as Record<string, unknown>)[path] === signature;
+  } catch {
+    // Storage that cannot be read shows the warning again, which is the
+    // side to err on.
+    return false;
+  }
+}
+
+export function writeTrustAcknowledged(path: string, signature: string): void {
+  try {
+    const raw = localStorage.getItem(TRUST_KEY);
+    const parsed: Record<string, string> =
+      raw === null ? {} : (JSON.parse(raw) as Record<string, string>);
+    parsed[path] = signature;
+    localStorage.setItem(TRUST_KEY, JSON.stringify(parsed));
+  } catch {
+    // The warning comes back on the next load; dismissed for this one.
   }
 }

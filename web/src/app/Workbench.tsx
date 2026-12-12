@@ -29,6 +29,7 @@ import type { Selection } from './ChangeList';
 import { ChangesView } from './ChangesView';
 import { HistoryView, type Inspected } from './HistoryView';
 import { OperationBanner } from './OperationBanner';
+import { TrustBanner } from './TrustBanner';
 import { RemoteActions } from './RemoteActions';
 import { Onboarding } from './Onboarding';
 import {
@@ -761,6 +762,8 @@ function RepositoryView({ repository }: { repository: Repository }) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      <TrustBanner repository={repository} />
+
       {/* Above the switch, and outside both views, because it is true of the
           repository rather than of either face of it. Somebody reading the
           history during a stopped rebase needs to know it is stopped just as

@@ -6,12 +6,15 @@ import {
   readStoredPaths,
   readStoredScope,
   readStoredTheme,
+  readTrustAcknowledged,
   resolveTheme,
+  trustSignature,
   watchSystemTheme,
   writeStoredActivePath,
   writeStoredPaths,
   writeStoredScope,
   writeStoredTheme,
+  writeTrustAcknowledged,
 } from './sessionStore';
 
 /**
@@ -125,5 +128,19 @@ describe('sessionStore', () => {
 
     localStorage.setItem('yagit.history-scope', JSON.stringify({ '/repos/a': 'nope' }));
     expect(readStoredScope('/repos/a')).toBeUndefined();
+  });
+
+  it('remembers a dismissed trust warning only for the settings it named', () => {
+    const before = trustSignature([{ key: 'core.fsmonitor', value: '/opt/hook' }]);
+    expect(readTrustAcknowledged('/repos/a', before)).toBe(false);
+    writeTrustAcknowledged('/repos/a', before);
+    expect(readTrustAcknowledged('/repos/a', before)).toBe(true);
+    expect(readTrustAcknowledged('/repos/b', before)).toBe(false);
+
+    const after = trustSignature([
+      { key: 'core.fsmonitor', value: '/opt/hook' },
+      { key: 'gpg.program', value: '/opt/sign' },
+    ]);
+    expect(readTrustAcknowledged('/repos/a', after)).toBe(false);
   });
 });

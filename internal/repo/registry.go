@@ -100,6 +100,20 @@ type Repo struct {
 	// and pin_windows.go, because the reason differs by platform and a single
 	// comment here could only be right about one of them.
 	pinned *os.File
+
+	// executable is what the repository's own config named for git to run
+	// when it was opened. Read once: an entry is shared by every request
+	// without a lock, so it is never written after Open returns it.
+	executable []git.ExecutableSetting
+}
+
+// ExecutableSettings is what the repository's own config named, at open time,
+// for git to run. Never nil.
+func (r *Repo) ExecutableSettings() []git.ExecutableSetting {
+	if r.executable == nil {
+		return []git.ExecutableSetting{}
+	}
+	return slices.Clone(r.executable)
 }
 
 // GitDirs is every directory git writes this repository's state into: the
@@ -363,6 +377,14 @@ func (r *Registry) Open(ctx context.Context, requestedPath string) (*Repo, error
 		return nil, err
 	}
 
+	// Read before the lock, which no subprocess should hold up — so before it
+	// is known whether the entry is new. A returning caller's reading is then
+	// dropped: the entry it gets back is shared, and is never rewritten.
+	executable, err := r.executableSettings(ctx, located)
+	if err != nil {
+		return nil, err
+	}
+
 	r.mutex.Lock()
 	defer r.mutex.Unlock()
 
@@ -424,11 +446,28 @@ func (r *Registry) Open(ctx context.Context, requestedPath string) (*Repo, error
 		worktreeGitDir: located.worktreeGitDir,
 		identity:       identity,
 		pinned:         pinned,
+		executable:     executable,
 	}
 	r.byID[identifier] = opened
 	r.order = append(r.order, identifier)
 
 	return opened, nil
+}
+
+// executableSettings reads what the repository's own config names for git to
+// run.
+//
+// A git directory with no config file is a repository git still opens, and
+// `git config --local` refuses to read it; there is nothing local to name.
+func (r *Registry) executableSettings(ctx context.Context, located location) ([]git.ExecutableSetting, error) {
+	if _, err := os.Stat(filepath.Join(located.gitDir, "config")); errors.Is(err, os.ErrNotExist) {
+		return []git.ExecutableSetting{}, nil
+	}
+	settings, err := r.runner.LocalExecutableSettings(ctx, located.path)
+	if err != nil {
+		return nil, fmt.Errorf("reading the local configuration of %q: %w", located.path, err)
+	}
+	return settings, nil
 }
 
 // location is what git says a repository is, once both of its halves have been

@@ -101,7 +101,8 @@ The rest of the model follows from those two:
   unpacked under `YAGIT_ROOT` with a `.git/config` that already names programs
   (`core.fsmonitor`, `core.sshCommand`, `gpg.program`, `credential.helper`,
   `filter.*`, `core.hooksPath`) is the same trust as `cd` into it and running
-  git yourself: those settings run. Prefer a clone through yagit, which does
+  git yourself: those settings run. yagit names them when it opens such a
+  repository, and opens it anyway. Prefer a clone through yagit, which does
   not import a remote's config.
 
 ## Verifying a release
